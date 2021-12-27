@@ -11,7 +11,7 @@ class BaselineSchema(BaseSchema):
                                 'example': 'aligroup', 'desc': '机器类型（aligroup/aliyun）'},
             'ws_id': {'type': str, 'required': True, 'example': 'OS-kernel-test', 'desc': '关联Workspace'},
             'id': {'type': int, 'required': False, 'example': '1', 'desc': '根据基线id搜索'},
-            'name': {'type': str, 'required': False, 'example': '3.10.0-327.ali2010.rc6.alios7.x86_64',
+            'name': {'type': str, 'required': False, 'example': 'x86_64',
                      'desc': '根据基线名称搜索'},
             'version': {'type': str, 'required': False, 'example': '3.10.', 'desc': '根据产品版本搜索'},
         }
@@ -19,7 +19,7 @@ class BaselineSchema(BaseSchema):
     def get_body_data(self):
         return {
             'ws_id': {'type': str, 'required': True, 'example': 'OS-kernel-test', 'desc': '关联Workspace'},
-            'name': {'type': str, 'required': True, 'example': '3.10.0-327.ali2010.rc6.alios7.x86_64',
+            'name': {'type': str, 'required': True, 'example': 'x86_64',
                      'desc': '基线名称'},
             'version': {'type': str, 'required': True, 'example': '3.10.', 'desc': '产品版本'},
             'description': {'type': str, 'required': False, 'example': '功能要求场景', 'desc': '基线描述'},
@@ -33,7 +33,7 @@ class BaselineSchema(BaseSchema):
         return {
             'baseline_id': {'type': int, 'required': True, 'example': '1', 'desc': '基线的id'},
             'name': {'type': str, 'required': True,
-                     'example': '3.10.0-327.ali2010.rc6.alios7.x86_64', 'desc': '基线名称'},
+                     'example': 'x86_64', 'desc': '基线名称'},
             'description': {'type': str, 'required': False, 'example': '功能要求场景', 'desc': '基线描述'}
         }
 
@@ -75,7 +75,7 @@ class FuncBaselineDetailSchema(BaseSchema):
             'test_case_id': {'type': int, 'required': True, 'example': '307', 'desc': '关联CASE ID'},
             "result_id": {'type': int, 'required': True, 'example': '1', 'desc': '功能结果详情的id'},
             'impact_result': {'type': bool, 'required': True, 'example': 'True', 'desc': '是否影响基线'},
-            'bug': {'type': str, 'required': False, 'example': 'https://work.aone.com/xxx', 'desc': 'Aone记录'},
+            'bug': {'type': str, 'required': False, 'example': 'xxx', 'desc': 'Aone记录'},
             'description': {'type': str, 'required': False, 'example': '什么缺陷', 'desc': '缺陷描述'},
             'note': {'type': str, 'required': False, 'example': '备注', 'desc': '备注'}
         }
@@ -84,7 +84,7 @@ class FuncBaselineDetailSchema(BaseSchema):
         return {
             'id': {'type': int, 'required': True, 'example': '1', 'desc': '要删除功能详情的id'},
             'impact_result': {'type': bool, 'required': True, 'example': 'True', 'desc': '是否影响基线'},
-            'bug': {'type': str, 'required': False, 'example': 'https://work.aone.com/xxx', 'desc': 'Aone记录'},
+            'bug': {'type': str, 'required': False, 'example': 'xxx', 'desc': 'Aone记录'},
             'description': {'type': str, 'required': False, 'example': '描述', 'desc': '问题描述'}
         }
 

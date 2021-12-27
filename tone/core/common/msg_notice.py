@@ -12,9 +12,10 @@ from tone.models import RoleMember, WorkspaceMember, Role, ApproveInfo, InSiteWo
     InSiteWorkProcessUserMsg, User, Workspace, InSiteSimpleMsg, TestJob, TestServerSnapshot, CloudServerSnapshot, \
     TestSuite, OutSiteMsg, Baseline, JobTag, JobTagRelation, PerfResult, TestCase, TestPlan, CloudServer, TestServer, \
     datetime, PlanInstance
+from tone.serializers.auth.auth_serializers import get_user_avatar
 from tone.serializers.job.test_serializers import JobTestResultSerializer, JobTestSummarySerializer
-from tone.services.portal.sync_portal_task_servers import sync_job_data, save_report
-from tone.settings import USER_PHOTO_API, EnvType
+from tone.services.portal.sync_portal_task_servers import save_report
+
 
 logger = logging.getLogger('message')
 callback_logger = logging.getLogger('callback')
@@ -55,7 +56,7 @@ def get_user_info(user_id):
     user_obj = User.objects.get(id=user_id)
     return {
         'user_id': user_obj.id,
-        'avatar': USER_PHOTO_API.format(emp_id=user_obj.emp_id),
+        'avatar': get_user_avatar(user_id),
         'user_name': '{}({})'.format(user_obj.last_name, user_obj.first_name
                                      ) if user_obj.first_name else user_obj.last_name,
     }
@@ -212,8 +213,6 @@ class InSiteMsgHandle(object):
     def handle_join(self, approve_info_id):
         """
         加入审批后，发送申请人消息
-        付勇 通过你加入 袋鼠 申请
-        付勇 拒绝你加入 袋鼠
         """
         approve_obj = ApproveInfo.objects.get(id=approve_info_id)
         # 审批后, 修改消息操作状态
@@ -237,7 +236,6 @@ class InSiteMsgHandle(object):
     @staticmethod
     def by_update_ws_role(operator, by_operator, ws_id, role_id, action='add'):
         """被修改角色， 被操作人接收消息"""
-        # 付勇 把你添加为 袋鼠 普通成员   修改ws成员角色 和 添加ws成员时
         subject = '设置WS角色'
         role_title = Role.objects.get(id=role_id).title
         operator_info = get_user_info(operator)
