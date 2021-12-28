@@ -350,7 +350,7 @@ class JobTestCaseFileView(CommonAPIView):
                         "name": key_value[0], 'items': [],
                         'path': (path_list[0].rstrip('/') + '/' + path_list[1].lstrip('/')).split(
                             settings.TONE_STORAGE_PROXY_PORT)[-1]
-                     }
+                    }
                 )
 
     @staticmethod

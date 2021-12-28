@@ -35,8 +35,7 @@ class PlanListSchema(BaseSchema):
             'enable': {'type': bool, 'required': False, 'example': True, 'desc': '是否启用'},
             'env_prep': {'type': dict, 'required': False, 'example': {
                 'name': '环境准备',
-                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]},
-                         'desc': '环境准备配置'},
+                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]}, 'desc': '环境准备配置'},
             'test_config': {'type': list, 'required': False, 'example': [
                 {'name': '运行阶段1', 'template': [86, 87], 'impact_next': True},
                 {'name': '运行阶段2', 'template': [88], 'impact_next': False}], 'desc': '测试阶段配置'},
@@ -74,8 +73,7 @@ class PlanDetailSchema(BaseSchema):
             'enable': {'type': bool, 'required': False, 'example': True, 'desc': '是否启用'},
             'env_prep': {'type': dict, 'required': False, 'example': {
                 'name': '环境准备',
-                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]},
-                         'desc': '环境准备配置'},
+                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]}, 'desc': '环境准备配置'},
             'test_config': {'type': list, 'required': False, 'example': [
                 {'name': '运行阶段1', 'template': [86, 87], 'impact_next': True},
                 {'name': '运行阶段2', 'template': [88], 'impact_next': False}], 'desc': '测试阶段配置'},
@@ -122,8 +120,7 @@ class PlanRunSchema(BaseSchema):
             'enable': {'type': bool, 'required': False, 'example': True, 'desc': '是否启用'},
             'env_prep': {'type': dict, 'required': False, 'example': {
                 'name': '环境准备',
-                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]},
-                         'desc': '环境准备配置'},
+                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]}, 'desc': '环境准备配置'},
             'test_config': {'type': list, 'required': False, 'example': [
                 {'name': '运行阶段1', 'template': [86, 87], 'impact_next': True},
                 {'name': '运行阶段2', 'template': [88], 'impact_next': False}], 'desc': '测试阶段配置'},

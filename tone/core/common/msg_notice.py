@@ -12,7 +12,7 @@ from tone.models import RoleMember, WorkspaceMember, Role, ApproveInfo, InSiteWo
     InSiteWorkProcessUserMsg, User, Workspace, InSiteSimpleMsg, TestJob, TestServerSnapshot, CloudServerSnapshot, \
     TestSuite, OutSiteMsg, Baseline, JobTag, JobTagRelation, PerfResult, TestCase, TestPlan, CloudServer, TestServer, \
     datetime, PlanInstance
-from tone.serializers.auth.auth_serializers import get_user_avatar
+
 from tone.serializers.job.test_serializers import JobTestResultSerializer, JobTestSummarySerializer
 from tone.services.portal.sync_portal_task_servers import save_report
 
@@ -53,6 +53,7 @@ def get_admin_user(ws_id='', test_admin=False):
 
 def get_user_info(user_id):
     """查询用户信息"""
+    from tone.serializers.auth.auth_serializers import get_user_avatar
     user_obj = User.objects.get(id=user_id)
     return {
         'user_id': user_obj.id,
