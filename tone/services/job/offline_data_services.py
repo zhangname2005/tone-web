@@ -362,7 +362,7 @@ class OfflineDataUploadService(object):
                         if len(case_list) > 0:
                             server = case_list[0]['server']
                             server_id, server_snapshot_id = 0, 0
-                            if server['instance']:
+                            if server.get('instance') or server.get('ip'):
                                 server_id, server_snapshot_id = self._save_server(
                                     server, server_type, test_job_id, ws_id)
                             TestJobCase.objects.filter(job_id=test_job_id, test_suite_id=test_suite.id,
