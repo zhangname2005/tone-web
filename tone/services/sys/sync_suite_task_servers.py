@@ -150,7 +150,7 @@ def get_suite_or_case(suite_name):
 def sync_case_info_by_toneagent():
     script = BaseConfig.objects.filter(config_type='script', config_key='TONE_SYNC_CASE')
     if not script.exists():
-        logger.warning('c: no sync case script!')
+        logger.warning('sync_case_info_by_toneagent: no sync case script!')
         return False, 'no `TONE_SYNC_CASE` script'
     request = SendTaskRequest(settings.TONEAGENT_ACCESS_KEY, settings.TONEAGENT_SECRET_KEY)
     if not get_config_from_db('SUITE_SYNC_SERVER'):
