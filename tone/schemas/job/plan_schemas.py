@@ -26,28 +26,8 @@ class PlanListSchema(BaseSchema):
             'func_baseline': {'type': int, 'required': False, 'example': 329, 'desc': '功能基线的id'},
             'perf_baseline': {'type': int, 'required': False, 'example': '', 'desc': '性能基线的id'},
             'test_obj': {'type': str, 'required': False, 'example': 'kernel', 'desc': '测试类型(kernel / rpm)'},
-            'kernel_version': {'type': str, 'required': False, 'example': '4.9.168-016.alpha.ali3000.alios7.x86_64',
+            'kernel_version': {'type': str, 'required': False, 'example': 'x86_64',
                                'desc': '内核版本, 用来区分 已发布/未发布'},
-            'kernel_info': {'type': dict, 'required': False, 'example': {
-                "kernel": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel/kernel-4.9.168-016.alpha."
-                          "ali3000.alios7.x86_64.rpm",
-                "devel": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel-devel/kernel-devel-4.9.168-016.alpha."
-                         "ali3000.alios7.x86_64.rpm",
-                "headers": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel-headers/kernel-headers-4.9.168-016."
-                           "alpha.ali3000.alios7.x86_64.rpm",
-                "hotfix_install": True}, 'desc': '内核信息（已发布、未发布）'},
-            'build_info': {'type': dict, 'required': False, 'example': {
-                'build_config': "modify_build_config",
-                'build_machine': "build_machine",
-                'code_branch': "test1",
-                'code_repo': "http://gitlab.alibaba-inc.com/alikernel/kernel-4.9.git",
-                'commit_id': "xxxxxxx",
-                'compile_branch': "test2",
-                'cpu_arch': "x86_64"}, 'desc': 'build 内核信息'},
-            'rpm_info': {'type': str, 'required': False,
-                         'example': 'https://tone.aliyun.test/ws/ah9m9or5/test_job/186↵https://tone.aliyun.'
-                                    'test/ws/ah9m9or5/test_job/188',
-                         'desc': 'rpm包路径'},
             'env_info': {'type': str, 'required': False, 'example': 'a=1,b=2,c=3', 'desc': '全局变量'},
             'subject': {'type': str, 'required': False, 'example': '[Tone]您的测试已完成', 'desc': '通知主题'},
             'ding_talk_info': {'type': str, 'required': False, 'example': '123', 'desc': '钉钉通知'},
@@ -55,9 +35,7 @@ class PlanListSchema(BaseSchema):
             'enable': {'type': bool, 'required': False, 'example': True, 'desc': '是否启用'},
             'env_prep': {'type': dict, 'required': False, 'example': {
                 'name': '环境准备',
-                'machine_info': [{'machine': '11.238.157.33', 'script': 'ls'},
-                                 {'machine': '2102310QPD10E7010556', 'script': 'ls -l'}]},
-                         'desc': '环境准备配置'},
+                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]}, 'desc': '环境准备配置'},
             'test_config': {'type': list, 'required': False, 'example': [
                 {'name': '运行阶段1', 'template': [86, 87], 'impact_next': True},
                 {'name': '运行阶段2', 'template': [88], 'impact_next': False}], 'desc': '测试阶段配置'},
@@ -86,38 +64,16 @@ class PlanDetailSchema(BaseSchema):
             'func_baseline': {'type': int, 'required': False, 'example': 329, 'desc': '功能基线的id'},
             'perf_baseline': {'type': int, 'required': False, 'example': '', 'desc': '性能基线的id'},
             'test_obj': {'type': str, 'required': False, 'example': 'kernel', 'desc': '测试类型(kernel / rpm)'},
-            'kernel_version': {'type': str, 'required': False, 'example': '4.9.168-016.alpha.ali3000.alios7.x86_64',
-                               'desc': '内核版本, 用来区分 已发布/未发布'},
-            'kernel_info': {'type': dict, 'required': False, 'example': {
-                "kernel": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel/kernel-4.9.168-016.alpha."
-                          "ali3000.alios7.x86_64.rpm",
-                "devel": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel-devel/kernel-devel-4.9.168-016."
-                         "alpha.ali3000.alios7.x86_64.rpm",
-                "headers": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel-headers/kernel-headers-4.9.168-016."
-                           "alpha.ali3000.alios7.x86_64.rpm",
-                "hotfix_install": True}, 'desc': '内核信息（已发布、未发布）'},
-            'build_info': {'type': dict, 'required': False, 'example': {
-                'build_config': "modify_build_config",
-                'build_machine': "build_machine",
-                'code_branch': "test1",
-                'code_repo': "http://gitlab.alibaba-inc.com/alikernel/kernel-4.9.git",
-                'commit_id': "xxxxxxx",
-                'compile_branch': "test2",
-                'cpu_arch': "x86_64"}, 'desc': 'build 内核信息'},
-            'rpm_info': {'type': str, 'required': False,
-                         'example': 'https://tone.aliyun.test/ws/ah9m9or5/test_job/186↵https://tone.'
-                                    'aliyun.test/ws/ah9m9or5/test_job/188',
-                         'desc': 'rpm包路径'},
+            'kernel_version': {'type': str, 'required': False, 'example': 'x86_64',
+                               'desc': '内核版本, 用来区分 已发布/未发布'}, 'desc': '内核信息（已发布、未发布）',
             'env_info': {'type': str, 'required': False, 'example': 'a=1,b=2,c=3', 'desc': '全局变量'},
             'subject': {'type': str, 'required': False, 'example': '[Tone]您的测试已完成', 'desc': '通知主题'},
-            'ding_talk_info': {'type': str, 'required': False, 'example': 'd1c67c7021ffaddb7ed606', 'desc': '钉钉通知'},
+            'ding_talk_info': {'type': str, 'required': False, 'example': 'xxx', 'desc': '钉钉通知'},
             'email_info': {'type': str, 'required': False, 'example': 'xx@163.com', 'desc': '邮件通知'},
             'enable': {'type': bool, 'required': False, 'example': True, 'desc': '是否启用'},
             'env_prep': {'type': dict, 'required': False, 'example': {
                 'name': '环境准备',
-                'machine_info': [{'machine': '11.238.157.33', 'script': 'ls'},
-                                 {'machine': '2102310QPD10E7010556', 'script': 'ls -l'}]},
-                         'desc': '环境准备配置'},
+                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]}, 'desc': '环境准备配置'},
             'test_config': {'type': list, 'required': False, 'example': [
                 {'name': '运行阶段1', 'template': [86, 87], 'impact_next': True},
                 {'name': '运行阶段2', 'template': [88], 'impact_next': False}], 'desc': '测试阶段配置'},
@@ -155,38 +111,16 @@ class PlanRunSchema(BaseSchema):
             'func_baseline': {'type': int, 'required': False, 'example': 329, 'desc': '功能基线的id'},
             'perf_baseline': {'type': int, 'required': False, 'example': '', 'desc': '性能基线的id'},
             'test_obj': {'type': str, 'required': False, 'example': 'kernel', 'desc': '测试类型(kernel / rpm)'},
-            'kernel_version': {'type': str, 'required': False, 'example': '4.9.168-016.alpha.ali3000.alios7.x86_64',
+            'kernel_version': {'type': str, 'required': False, 'example': 'x86_64',
                                'desc': '内核版本, 用来区分 已发布/未发布'},
-            'kernel_info': {'type': dict, 'required': False, 'example': {
-                "kernel": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel/kernel-4.9.168-016.alpha."
-                          "ali3000.alios7.x86_64.rpm",
-                "devel": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel-devel/kernel-devel-4.9.168-016."
-                         "alpha.ali3000.alios7.x86_64.rpm",
-                "headers": "http://yum.tbsite.net/taobao/7/x86_64/test/kernel-headers/kernel-headers-4.9.168-016."
-                           "alpha.ali3000.alios7.x86_64.rpm",
-                "hotfix_install": True}, 'desc': '内核信息（已发布、未发布）'},
-            'build_info': {'type': dict, 'required': False, 'example': {
-                'build_config': "modify_build_config",
-                'build_machine': "build_machine",
-                'code_branch': "test1",
-                'code_repo': "http://gitlab.alibaba-inc.com/alikernel/kernel-4.9.git",
-                'commit_id': "xxxxxxx",
-                'compile_branch': "test2",
-                'cpu_arch': "x86_64"}, 'desc': 'build 内核信息'},
-            'rpm_info': {'type': str, 'required': False,
-                         'example': 'https://tone.aliyun.test/ws/ah9m9or5/test_job/186↵https://tone.aliyun.'
-                                    'test/ws/ah9m9or5/test_job/188',
-                         'desc': 'rpm包路径'},
             'env_info': {'type': str, 'required': False, 'example': 'a=1,b=2,c=3', 'desc': '全局变量'},
             'subject': {'type': str, 'required': False, 'example': '[Tone]您的测试已完成', 'desc': '通知主题'},
-            'ding_talk_info': {'type': str, 'required': False, 'example': 'd1c67c7021ffaddb7ed606', 'desc': '钉钉通知'},
+            'ding_talk_info': {'type': str, 'required': False, 'example': 'xxx', 'desc': '钉钉通知'},
             'email_info': {'type': str, 'required': False, 'example': 'xx@163.com', 'desc': '邮件通知'},
             'enable': {'type': bool, 'required': False, 'example': True, 'desc': '是否启用'},
             'env_prep': {'type': dict, 'required': False, 'example': {
                 'name': '环境准备',
-                'machine_info': [{'machine': '11.238.157.33', 'script': 'ls'},
-                                 {'machine': '2102310QPD10E7010556', 'script': 'ls -l'}]},
-                         'desc': '环境准备配置'},
+                'machine_info': [{'machine': '1.2.3.4', 'script': 'ls'}]}, 'desc': '环境准备配置'},
             'test_config': {'type': list, 'required': False, 'example': [
                 {'name': '运行阶段1', 'template': [86, 87], 'impact_next': True},
                 {'name': '运行阶段2', 'template': [88], 'impact_next': False}], 'desc': '测试阶段配置'},

@@ -407,26 +407,6 @@ class JobTestProcessCaseSerializer(CommonSerializer):
     def get_log_file(obj):
         # todo 等日志内容脱敏后放开
         return ''
-        # if TestStep.objects.filter(job_case_id=obj.id, stage='run_case').exists():
-        # return TestStep.objects.get(job_case_id=obj.id, stage='run_case').log_file
-        # alg_oss_url = 'http://oss-cn-hangzhou-zmf.aliyuncs.com/'
-        # aly_oss_url = 'http://oss-cn-beijing.aliyuncs.com/'
-        # try:
-        #     provider = obj.server_provider
-        #     oss_client = alg_oss if provider == 'aligroup' else aly_oss
-        #     file = TestStep.objects.get(job_case_id=obj.id, stage='run_case').log_file
-        #     file_path = file.replace(alg_oss_url, '')
-        #     file_path = file_path.replace(aly_oss_url, '')
-        #     oss_client.update_file_content_type(file_path)
-        #     return alg_oss.get_sign_url(file.replace(alg_oss_url, '')) \
-        #         if provider == 'aligroup' else aly_oss.get_sign_url(
-        #         file.replace(aly_oss_url, ''))
-        # except Exception as err:
-        #     logger = get_logger()
-        #     logger.error("get_log_file error: {}".format(err))
-        #     return None
-        # else:
-        #     return None
 
     @staticmethod
     def get_result(obj):

@@ -5,9 +5,7 @@ from rest_framework import serializers
 from tone.core.common.serializers import CommonSerializer
 from tone.models import Workspace, WorkspaceMember, ApproveInfo, User, Role, RoleMember
 from tone.serializers.auth.auth_serializers import UserBriefSerializer, get_user_avatar
-from tone.services.auth.auth_services import AuthService
 from tone.services.sys.workspace_services import WorkspaceService
-from tone.settings import USER_PHOTO_API
 
 
 def _get_users_cache_from_request(request):
