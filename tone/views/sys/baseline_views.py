@@ -44,7 +44,7 @@ class AllBaselineView(CommonAPIView):
         """新增基线分类"""
         success, instance = self.service.create(request.data, operator=request.user)
         if success:
-            response_data = self.get_response_data(instance, msany=False)
+            response_data = self.get_response_data(instance, many=False)
             return Response(response_data)
         else:
             response_data = self.get_response_code(code=201, msg=instance)

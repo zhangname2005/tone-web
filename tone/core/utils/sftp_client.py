@@ -64,7 +64,7 @@ class SFTPClient(object):
             try:
                 sftp.chdir(path_item)
             except Exception as e:
-                logger.error(f'sftp client mkdirs error:{e}')
+                logger.info(f'The directory does not exist, now create it.[{e}]')
                 sftp.mkdir(path_item)
                 sftp.chdir(path_item)
 
