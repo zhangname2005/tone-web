@@ -153,8 +153,12 @@ class OfflineDataUploadService(object):
                     return code, msg, 0
         return code, msg, 0
 
-    def _post_background(self, data, file_bytes, operator, offline_upload_id):
+    def _post_background(self, req_data, file_bytes, operator, offline_upload_id):
         file_name, oss_link = self.upload_tar(file_bytes)
+        if not file_name:
+            msg = 'sftp上传文件失败。'
+            OfflineUpload.objects.filter(id=offline_upload_id).update(state='fail', state_desc=msg)
+            return
         OfflineUpload.objects.filter(id=offline_upload_id).update(file_link=oss_link,
                                                                   state='running', state_desc='文件解析中')
         local_file = MEDIA_ROOT + file_name
@@ -163,7 +167,7 @@ class OfflineDataUploadService(object):
             OfflineUpload.objects.filter(id=offline_upload_id).update(state='fail', state_desc=msg)
             return
         try:
-            code, msg = self._upload_tar(local_file, data, offline_upload_id, operator)
+            code, msg = self._upload_tar(local_file, req_data, offline_upload_id, operator)
             os.remove(local_file)
         except Exception as ex:
             code = 201
@@ -172,22 +176,19 @@ class OfflineDataUploadService(object):
         if code == 201:
             OfflineUpload.objects.filter(id=offline_upload_id).update(state='fail', state_desc=msg)
 
-    def _upload_tar(self, filename, data, offline_id, operator):
-        ws_id = data.get('ws_id')
-        baseline_id = data.get('baseline_id', 0)
-        server_type = data.get('server_type')
+    def _upload_tar(self, filename, req_data, offline_id, operator):
+        ws_id = req_data.get('ws_id')
+        baseline_id = req_data.get('baseline_id', 0)
+        server_type = req_data.get('server_type')
         tar_file = tarfile.open(filename, 'r')
+        test_type = req_data.get('test_type')
+        ip = req_data.get('ip', '')
         args = yaml.load(tar_file.extractfile('job.yaml').read(), Loader=yaml.FullLoader)
-        test_type = 0
-        if data.get('test_type') == 'functional':
-            test_type = 0
-        elif data.get('test_type') == 'performance':
-            test_type = 1
         code, msg, test_config = self.handle_test_config(args['test_config'])
         if code == 201:
             tar_file.close()
             return code, msg
-        job_data = self.build_job_data(args, data, test_config)
+        job_data = self.build_job_data(args, req_data, test_config)
         with transaction.atomic():
             test_job = JobTestService().create(job_data, operator)
             if not test_job:
@@ -197,7 +198,7 @@ class OfflineDataUploadService(object):
                 return code, msg
             test_job_id = test_job.id
 
-            code, msg, start_date, end_date = self.handle_result_file(baseline_id, tar_file, test_job_id, test_type,
+            code, msg, start_date, end_date = self.handle_result_file(baseline_id, tar_file, test_job_id, test_type, ip,
                                                                       args['test_config'], server_type, ws_id)
             if code == 201:
                 tar_file.close()
@@ -211,15 +212,18 @@ class OfflineDataUploadService(object):
         tar_file.close()
         return code, msg
 
-    def _save_server(self, args, server_type, test_job_id, ws_id):
+    def _save_server(self, args, server_type, test_job_id, ws_id, req_ip):
         server_id = 0
         server_snapshot_id = 0
+        ip = args['ip']
+        if req_ip:
+            ip = req_ip
         if server_type == 'aligroup':
-            server_id = self._save_server_info(args, ws_id)
-            server_snapshot_id = self._save_server_snapshot(args, ws_id, test_job_id)
+            server_id = self._save_server_info(ip, ws_id)
+            server_snapshot_id = self._save_server_snapshot(ip, ws_id, test_job_id)
         elif server_type == 'aliyun':
-            server_id = self._save_cloud_info(args, ws_id, test_job_id)
-            server_snapshot_id = self._save_cloud_snapshot(args, ws_id, test_job_id)
+            server_id = self._save_cloud_info(ip, ws_id, test_job_id)
+            server_snapshot_id = self._save_cloud_snapshot(ip, ws_id, test_job_id)
         return server_id, server_snapshot_id
 
     def _save_cluster_server(self, server_list, server_type, test_job_id, ws_id):
@@ -251,7 +255,8 @@ class OfflineDataUploadService(object):
     def build_job_data(self, job_info, data, test_config):
         job_data = dict()
         job_data['job_type_id'] = data.get('job_type_id')
-        # job_data['name'] = args['job_name']
+        if 'name' in job_info and job_info['name']:
+            job_data['name'] = job_info['name']
         job_data['state'] = 'success'
         job_data['cleanup_info'] = job_info.get('cleanup_info', '')
         job_data['kernel_info'] = job_info.get('kernel_info', dict())
@@ -309,7 +314,7 @@ class OfflineDataUploadService(object):
                     test_config.append(suite_dict)
         return code, msg, test_config
 
-    def handle_result_file(self, baseline_id, tar_file, test_job_id, test_type, test_config, server_type, ws_id):
+    def handle_result_file(self, baseline_id, tar_file, test_job_id, test_type, req_ip, test_config, server_type, ws_id):
         msg = ''
         code = 200
         result_file_list = []
@@ -318,14 +323,17 @@ class OfflineDataUploadService(object):
         _timestamp = int(round(time.time() * 1000000))
         for filename in tar_file.getnames():
             in_file = tar_file.getmember(filename)
-            if in_file.isfile() and filename.count('/') > 2:
+            if in_file.isfile() and filename.count('/') > 2 and filename.startswith('result'):
                 tmp_list = filename.split('/')
                 suite_name = tmp_list[1]
                 case_short_name = tmp_list[2]
-                test_suite = TestSuite.objects.filter(name=suite_name, test_framework='tone').first()
+                test_suite = TestSuite.objects.filter(test_type=test_type, name=suite_name, test_framework='tone').first()
+                if not test_suite:
+                    continue
+                    # return 201, '', 'suite [%s] not exist error.' % suite_name
                 test_case = TestCase.objects.filter(short_name=case_short_name, test_suite_id=test_suite.id).first()
-                if not test_suite or not test_case:
-                    return 201, '', 'case or suite is error'
+                if not test_case:
+                    return 201, '', 'case [%s] not exist error.' % case_short_name
                 result_file = filename.split(case_short_name)[1][1:]
                 local_dir = '%s%d/%s_%d/%s' % (MEDIA_ROOT, test_job_id, case_short_name, _timestamp, result_file)
                 if not os.path.exists(local_dir.rsplit('/', 1)[0]):
@@ -364,7 +372,7 @@ class OfflineDataUploadService(object):
                             server_id, server_snapshot_id = 0, 0
                             if server.get('instance') or server.get('ip'):
                                 server_id, server_snapshot_id = self._save_server(
-                                    server, server_type, test_job_id, ws_id)
+                                    server, server_type, test_job_id, ws_id, ip)
                             TestJobCase.objects.filter(job_id=test_job_id, test_suite_id=test_suite.id,
                                                        test_case_id=test_case.id).update(
                                 state='success', server_object_id=server_id,
@@ -372,7 +380,7 @@ class OfflineDataUploadService(object):
                                 start_time=tmp_start, end_time=tmp_end)
                             TestJobSuite.objects.filter(job_id=test_job_id, test_suite_id=test_suite.id).\
                                 update(state='success', start_time=tmp_start, end_time=tmp_end)
-                    if test_type == 1:
+                    if test_type == 'performance':
                         code, msg = self.import_perf_avg(test_job_id, avg_file['results'], test_suite.id,
                                                          test_case.id, start_date, end_date, baseline_id)
                     else:
@@ -397,22 +405,22 @@ class OfflineDataUploadService(object):
                     job_case_id=test_job_case.id,
                     job_suite_id=test_job_suite.id,
                     dag_step_id=0,
-                    server=test_job_case.server_snapshot_id
+                    server=0
                 )
                 test_step_list.append(test_step_dict)
         TestStep.objects.bulk_create(test_step_list)
 
-    def _save_server_info(self, args, ws_id):
-        test_server = TestServer.objects.filter(ip=args['ip'], ws_id=ws_id).first()
+    def _save_server_info(self, ip, ws_id):
+        test_server = TestServer.objects.filter(ip=ip, ws_id=ws_id).first()
         if not test_server:
             server_dict = dict(
-                ip=args['ip'],
+                ip=ip,
                 parent_server_id=0,
                 device_type='phy_server',
                 state='Available',
                 real_state='Available',
                 use_type='task',
-                channel_type=args['channel_type'],
+                # channel_type=args['channel_type'],
                 channel_state=False,
                 owner=0,
                 ws_id=ws_id,
@@ -422,12 +430,12 @@ class OfflineDataUploadService(object):
             test_server = TestServer.objects.create(**server_dict)
         return test_server.id
 
-    def _save_cloud_info(self, args, ws_id, test_job_id):
-        cloud_server = CloudServer.objects.filter(instance_id=args['instance'], ws_id=ws_id).first()
+    def _save_cloud_info(self, ip, ws_id, test_job_id):
+        cloud_server = CloudServer.objects.filter(instance_id=ip, ws_id=ws_id).first()
         if not cloud_server:
             cloud_dict = dict(
                 job_id=test_job_id,
-                instance_id=args['instance'],
+                instance_id=ip,
                 ws_id=ws_id,
                 bandwidth=0,
                 parent_server_id=0
@@ -435,23 +443,23 @@ class OfflineDataUploadService(object):
             cloud_server = CloudServer.objects.create(**cloud_dict)
         return cloud_server.id
 
-    def _save_server_snapshot(self, case_info, ws_id, test_job_id):
-        test_server_snapshot = TestServerSnapshot.objects.filter(ip=case_info['ip'], ws_id=ws_id).first()
+    def _save_server_snapshot(self, ip, ws_id, test_job_id):
+        test_server_snapshot = TestServerSnapshot.objects.filter(ip=ip, ws_id=ws_id).first()
         if not test_server_snapshot:
             server_dict = dict(
-                ip=case_info['ip'],
+                ip=ip,
                 ws_id=ws_id,
                 job_id=test_job_id
             )
             test_server_snapshot = TestServerSnapshot.objects.create(**server_dict)
         return test_server_snapshot.id
 
-    def _save_cloud_snapshot(self, args, ws_id, test_job_id):
+    def _save_cloud_snapshot(self, ip, ws_id, test_job_id):
         cloud_server_snapshot = CloudServerSnapshot.objects.filter(job_id=test_job_id,
-                                                                   instance_id=args['instance'], ws_id=ws_id).first()
+                                                                   instance_id=ip, ws_id=ws_id).first()
         if not cloud_server_snapshot:
             cloud_server_dict = dict(
-                instance_id=args['instance'],
+                instance_id=ip,
                 ws_id=ws_id,
                 job_id=test_job_id
             )
