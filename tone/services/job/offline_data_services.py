@@ -215,9 +215,11 @@ class OfflineDataUploadService(object):
     def _save_server(self, args, server_type, test_job_id, ws_id, req_ip):
         server_id = 0
         server_snapshot_id = 0
-        ip = args['ip']
+        ip = args.get('ip', '')
         if req_ip:
             ip = req_ip
+        if not ip:
+            return server_id, server_snapshot_id
         if server_type == 'aligroup':
             server_id = self._save_server_info(ip, ws_id)
             server_snapshot_id = self._save_server_snapshot(ip, ws_id, test_job_id)
@@ -339,7 +341,7 @@ class OfflineDataUploadService(object):
                 if not os.path.exists(local_dir.rsplit('/', 1)[0]):
                     os.makedirs(local_dir.rsplit('/', 1)[0])
                 open(local_dir, 'wb').write(tar_file.extractfile(filename).read())
-                sftp_client.upload_file(local_dir, local_dir.replace(MEDIA_ROOT.strip('/'), RESULTS_DATA_DIR.strip('/')))
+                sftp_client.upload_file(local_dir, '/' + local_dir.replace(MEDIA_ROOT.strip('/'), RESULTS_DATA_DIR.strip('/')))
                 # aly_oss.put_object_from_bytes(oss_file, tar_file.extractfile(filename).read())
                 # oss_link = aly_oss.get_sign_url(oss_file)
                 result_link = f'http://{settings.TONE_STORAGE_HOST}:{settings.TONE_STORAGE_PROXY_PORT}' \
@@ -369,10 +371,8 @@ class OfflineDataUploadService(object):
                                      test_case.name == case_conf['test_case']]
                         if len(case_list) > 0:
                             server = case_list[0]['server']
-                            server_id, server_snapshot_id = 0, 0
-                            if server.get('instance') or server.get('ip'):
-                                server_id, server_snapshot_id = self._save_server(
-                                    server, server_type, test_job_id, ws_id, req_ip)
+                            server_id, server_snapshot_id = self._save_server(server, server_type, test_job_id, ws_id,
+                                                                               req_ip)
                             TestJobCase.objects.filter(job_id=test_job_id, test_suite_id=test_suite.id,
                                                        test_case_id=test_case.id).update(
                                 state='success', server_object_id=server_id,
