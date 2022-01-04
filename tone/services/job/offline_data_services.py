@@ -372,7 +372,7 @@ class OfflineDataUploadService(object):
                             server_id, server_snapshot_id = 0, 0
                             if server.get('instance') or server.get('ip'):
                                 server_id, server_snapshot_id = self._save_server(
-                                    server, server_type, test_job_id, ws_id, ip)
+                                    server, server_type, test_job_id, ws_id, req_ip)
                             TestJobCase.objects.filter(job_id=test_job_id, test_suite_id=test_suite.id,
                                                        test_case_id=test_case.id).update(
                                 state='success', server_object_id=server_id,
