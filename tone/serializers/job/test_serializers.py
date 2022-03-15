@@ -101,7 +101,7 @@ class JobTestConfigSerializer(CommonSerializer):
     @staticmethod
     def get_project_id(obj):
         project_id = Project.objects.filter(id=obj.project_id).first().id if Project.objects.filter(
-            id=obj.project_id).first() else ''
+            id=obj.project_id).exists() else ''
         return project_id
 
     @staticmethod

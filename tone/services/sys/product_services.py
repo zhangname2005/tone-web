@@ -418,7 +418,7 @@ class ProjectDragService(CommonService):
 
 
 class BranchProjectService(CommonService):
-    
+
     @staticmethod
     def filter(queryset, data):
         q = Q()
@@ -437,14 +437,11 @@ class BranchProjectService(CommonService):
                     repo_ids.append(qs.repo_id)
             repo_list = []
             for repo_id in repo_ids:
-                repo_git_url = Repo.objects.filter(id=repo_id).values('git_url')
-                repo_name = Repo.objects.filter(id=repo_id).values('name')
-                branch_ids = list(RepoBranch.objects.filter(repo_id=repo_id).values('id'))
+                repo_git_url, repo_name, branch_ids = Repo.objects.filter(id=repo_id).values('git_url', 'name', 'id')
                 branch_list = []
-                for branch_id in branch_ids:
-                    repo_branch_id = RepoBranch.objects.get(id=branch_id['id']).id
-                    repo_branch_name = RepoBranch.objects.get(id=branch_id['id']).name
-                    repo_branch_description = RepoBranch.objects.get(id=branch_id['id']).description
+                for branch_id in list(branch_ids):
+                    repo_branch_id, repo_branch_name, repo_branch_description = \
+                        RepoBranch.objects.filter(id=branch_id['id']).values('id', 'name', 'description')
                     branch_dict = {
                         "id": repo_branch_id,
                         "name": repo_branch_name,
