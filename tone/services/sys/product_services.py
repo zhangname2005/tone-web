@@ -415,3 +415,49 @@ class ProjectDragService(CommonService):
                 querysets.save()
             queryset = Project.objects.filter(ws_id=ws_id, product_id=product_id).order_by('drag_modified')
             return True, queryset
+
+
+class BranchProjectService(CommonService):
+    
+    @staticmethod
+    def filter(queryset, data):
+        q = Q()
+        project_id = data.get('project_id') if data.get('project_id') else None
+        if project_id:
+            branch_id_list = list(ProjectBranchRelation.objects.filter(project_id=project_id).values('branch_id',
+                                                                                                     'repo_id'))
+            for branch_id in branch_id_list:
+                q |= Q(id=branch_id['branch_id'], repo_id=branch_id['repo_id'])
+        if branch_id_list:
+            repo_ids = []
+            for qs in queryset.filter(q):
+                if qs.repo_id in repo_ids:
+                    continue
+                else:
+                    repo_ids.append(qs.repo_id)
+            repo_list = []
+            for repo_id in repo_ids:
+                repo_git_url = Repo.objects.filter(id=repo_id).values('git_url')
+                repo_name = Repo.objects.filter(id=repo_id).values('name')
+                branch_ids = list(RepoBranch.objects.filter(repo_id=repo_id).values('id'))
+                branch_list = []
+                for branch_id in branch_ids:
+                    repo_branch_id = RepoBranch.objects.get(id=branch_id['id']).id
+                    repo_branch_name = RepoBranch.objects.get(id=branch_id['id']).name
+                    repo_branch_description = RepoBranch.objects.get(id=branch_id['id']).description
+                    branch_dict = {
+                        "id": repo_branch_id,
+                        "name": repo_branch_name,
+                        "description": repo_branch_description
+                    }
+                    branch_list.append(branch_dict)
+                repo = {
+                    "repo_id": repo_id,
+                    "repo_git_url": repo_git_url[0]['git_url'],
+                    "repo_name": repo_name[0]['name'],
+                    "branch_dict": branch_list
+                }
+                repo_list.append(repo)
+            return repo_list
+        else:
+            return []
