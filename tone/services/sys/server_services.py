@@ -54,7 +54,6 @@ class TestServerService(CommonService):
 
     @staticmethod
     def filter_specify_machine(queryset, data):
-        # q = Q(in_pool=1)
         q = ()
         if data.get('ws_id'):
             q &= Q(ws_id=data.get('ws_id'))
