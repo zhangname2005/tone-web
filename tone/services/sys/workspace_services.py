@@ -884,6 +884,8 @@ def product_project(product_id, data, product_name, product_description, product
                                 'today_job_id': day_query.id,
                                 'today_query_name': day_query.name,
                                 'today_query_state': day_query.state,
+                                'today_query_job_start_time': datetime.strftime(day_query.start_time,
+                                                                                '%Y-%m-%d %H:%M:%S'),
                                 'today_query_pass': json.loads(day_query.test_result)['pass'],
                                 'today_query_fail': json.loads(day_query.test_result)['fail'],
                             })
@@ -891,6 +893,8 @@ def product_project(product_id, data, product_name, product_description, product
                             today_query_list.append({
                                 'today_job_id': day_query.id,
                                 'today_query_name': day_query.name,
+                                'today_query_job_start_time': datetime.strftime(day_query.start_time,
+                                                                                '%Y-%m-%d %H:%M:%S'),
                                 'today_query_state': 'pending',
                                 'today_query_pass': 0,
                                 'today_query_fail': 0,
@@ -900,6 +904,8 @@ def product_project(product_id, data, product_name, product_description, product
                                 'today_job_id': day_query.id,
                                 'today_query_name': day_query.name,
                                 'today_query_state': day_query.state,
+                                'today_query_job_start_time': datetime.strftime(day_query.start_time,
+                                                                                '%Y-%m-%d %H:%M:%S'),
                                 'today_query_pass': 0,
                                 'today_query_fail': 0,
                             })
@@ -945,23 +951,28 @@ def product_project(product_id, data, product_name, product_description, product
 
 def get_day_querys(data, now, product_id, project_id, hours_24_ago):
     day_querys = TestJob.objects.filter(product_id=product_id, project_id=project_id,
-                                        gmt_created__gte=hours_24_ago, gmt_created__lte=now)
+                                        gmt_created__gte=hours_24_ago,
+                                        gmt_created__lte=now).order_by('-gmt_created')
     if data.get('hours_24_ago'):
         hours_24_ago = (now - timedelta(days=1))
         day_querys = TestJob.objects.filter(product_id=product_id, project_id=project_id,
-                                            gmt_created__gte=hours_24_ago, gmt_created__lte=now)
+                                            gmt_created__gte=hours_24_ago,
+                                            gmt_created__lte=now).order_by('-gmt_created')
     if data.get('hours_48_ago'):
         hours_48_ago = (now - timedelta(days=2))
         day_querys = TestJob.objects.filter(product_id=product_id, project_id=project_id,
-                                            gmt_created__gte=hours_48_ago, gmt_created__lte=now)
+                                            gmt_created__gte=hours_48_ago,
+                                            gmt_created__lte=now).order_by('-gmt_created')
     if data.get('seven_day_ago'):
         seven_day_ago = (now - timedelta(days=7))
         day_querys = TestJob.objects.filter(product_id=product_id, project_id=project_id,
-                                            gmt_created__gte=seven_day_ago, gmt_created__lte=now)
+                                            gmt_created__gte=seven_day_ago,
+                                            gmt_created__lte=now).order_by('-gmt_created')
     if data.get('date'):
         start_time = data.get('date') + " 00:00:00"
         end_time = data.get('date') + " 23:59:59"
         day_querys = TestJob.objects.filter(product_id=product_id, project_id=project_id,
                                             gmt_created__gte=start_time, gmt_created__lte=end_time,
-                                            ws_id=data.get('ws_id'))
+                                            ws_id=data.get('ws_id')).order_by('-gmt_created')
     return day_querys
+
