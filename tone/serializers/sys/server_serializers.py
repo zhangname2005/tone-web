@@ -208,6 +208,7 @@ class TestClusterSerializer(CommonSerializer):
     owner_name = serializers.SerializerMethodField()
     tag_list = serializers.SerializerMethodField()
     emp_id = serializers.SerializerMethodField()
+    state = serializers.SerializerMethodField()
 
     class Meta:
         model = TestCluster
@@ -233,6 +234,22 @@ class TestClusterSerializer(CommonSerializer):
             return None
         return owner.last_name or owner.first_name
 
+    @staticmethod
+    def get_state(obj):
+        test_cluster_server_list = TestClusterServer.objects.filter(cluster_id=obj.id)
+        if test_cluster_server_list:
+            test_server_state_list = []
+            for test_cluster_server in list(test_cluster_server_list):
+                server_id = test_cluster_server.server_id
+                test_server = TestServer.objects.filter(id=server_id).first()
+                if test_server:
+                    test_server_state = test_server.state
+                    test_server_state_list.append(test_server_state)
+            if 'Unusable' in test_server_state_list:
+                return 'Unusable'
+            else:
+                return 'Available'
+
 
 class TestClusterServerSerializer(CommonSerializer):
     test_server = serializers.SerializerMethodField()
@@ -244,7 +261,14 @@ class TestClusterServerSerializer(CommonSerializer):
     @staticmethod
     def get_test_server(obj):
         if obj.cluster_type == 'aligroup':
-            return TestServerSerializer(TestServer.objects.filter(id=obj.server_id).first(), many=False).data
+            test_cluster_server = TestClusterServer.objects.filter(server_id=obj.server_id)
+            if test_cluster_server:
+                cluster_id = test_cluster_server.first().cluster_id
+                test_cluster = TestCluster.objects.filter(id=cluster_id)
+                if test_cluster:
+                    occupied_job_id = test_cluster.first().occupied_job_id if test_cluster else None
+                    TestServer.objects.filter(id=obj.server_id).update(occupied_job_id=occupied_job_id)
+                    return TestServerSerializer(TestServer.objects.filter(id=obj.server_id).first(), many=False).data
         else:
             return CloudServerSerializer(CloudServer.objects.filter(id=obj.server_id).first(), many=False).data
 
