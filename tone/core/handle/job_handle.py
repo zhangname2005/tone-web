@@ -80,9 +80,9 @@ class JobDataHandle(BaseHandle):
             template_obj = TestTemplate.objects.get(id=template_id)
             self.template_obj = template_obj
             self.data_dic['tmpl_id'] = template_obj.id
-            self.data_dic['baseline_id'] = self.data.get('baseline', template_obj.baseline_id)
+            self.data_dic['baseline_id'] = self.data.get('baseline') or self.data.get('baseline_id')
             if not self.data_dic['baseline_id']:
-                self.data_dic['baseline_id'] = self.data.get('baseline_id')
+                self.data_dic['baseline_id'] = template_obj.baseline_id
             self.data_dic['cleanup_info'] = self.data.get('cleanup_info', template_obj.cleanup_info)
             if self.data.get('tags') and isinstance(self.data.get('tags'), list) and api:
                 [self.tag_list.append(tag) for tag in self.data.get('tags')]
@@ -144,9 +144,8 @@ class JobDataHandle(BaseHandle):
             baseline_name_list = ['func_baseline', 'func_baseline_aliyun', 'perf_baseline', 'perf_baseline_aliyun']
             if not self.data_dic['baseline_id'] and self.data.get('baseline_info'):
                 for baseline_info_key in self.data.get('baseline_info').keys():
-                    if baseline_info_key in baseline_name_list:
-                        if self.data.get('baseline_info')[baseline_info_key]:
-                            self.data_dic['baseline_id'] = self.data.get('baseline_info')[baseline_info_key]
+                    if baseline_info_key in baseline_name_list and self.data.get('baseline_info')[baseline_info_key]:
+                        self.data_dic['baseline_id'] = self.data.get('baseline_info')[baseline_info_key]
         elif self.data_from == 'rerun':
             job_id = self.data.get('job_id')
             self.data_dic['source_job_id'] = job_id
