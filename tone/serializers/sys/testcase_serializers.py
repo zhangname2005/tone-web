@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Q, When, Case
 from rest_framework import serializers
 
 from tone.core.common.serializers import CommonSerializer
@@ -453,6 +453,7 @@ class RetrieveCaseSerializer(CommonSerializer):
     domain_name_list = serializers.SerializerMethodField()
     suite_name = serializers.SerializerMethodField()
     recently_job = serializers.SerializerMethodField()
+    recently_job_list = serializers.SerializerMethodField()
     run_mode = serializers.SerializerMethodField()
     test_type = serializers.SerializerMethodField()
     creator_name = serializers.SerializerMethodField()
@@ -515,6 +516,15 @@ class RetrieveCaseSerializer(CommonSerializer):
                 ws_id = test_job.ws_id
                 recently_job = '/ws/{}/test_result/{}'.format(ws_id, job_id)
         return recently_job
+
+    @staticmethod
+    def get_recently_job_list(obj):
+        test_job_case_id_list = TestJobCase.objects.filter(test_case_id=obj.id).values_list(
+            'job_id', flat=True).order_by('-gmt_created')
+        preserved = Case(*[When(id=pk, then=pos) for pos, pk in enumerate(test_job_case_id_list)])
+        test_job_list = TestJob.objects.filter(id__in=list(test_job_case_id_list)).values_list('ws_id', 'id').order_by(
+            preserved)[:6]
+        return [{'ws_id': test_job[0], 'job_id': test_job[1]} for test_job in test_job_list if test_job[0]]
 
 
 class TestBusinessSerializer(CommonSerializer):
