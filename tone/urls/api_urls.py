@@ -8,6 +8,7 @@ urlpatterns = [
     path('job', TestAPIView.as_view()),
     path('job/create/', create_job.job_create, name='job_create'),
     path('job/query/', query_job.job_query, name='job_query'),
+    path('job/get_job_case/', query_job.get_job_case, name='get_job_case'),
     path('rerun/config/', rerun_config.config_query, name='config_query'),
     path('create/build/info/', create_build.create_build_info, name='create_build'),
     path('get/oss/url/', get_oss_url.get_path, name='get_oss_url'),

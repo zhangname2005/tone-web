@@ -5,14 +5,57 @@ from django.db import transaction
 from django.db.models import Q
 
 from tone.core.common.constant import TEST_SUITE_REDIS_KEY
+from tone.core.common.expection_handler.error_code import ErrorCode
 from tone.core.common.redis_cache import redis_cache
 from tone.core.common.services import CommonService
 from tone.core.utils.config_parser import get_config_from_db
 from tone.models import TestCase, TestSuite, TestMetric, WorkspaceCaseRelation, PerfResult, TestDomain, \
     DomainRelation, datetime, SuiteData, CaseData, BaseConfig, RoleMember, Role, TestJobCase, TestJob, \
-    TestTmplCase, TestTemplate, TestBusiness, BusinessSuiteRelation, AccessCaseConf, User
+    TestTmplCase, TestTemplate, TestBusiness, BusinessSuiteRelation, AccessCaseConf, User, TestJobSuite
 from tone.serializers.sys.testcase_serializers import RetrieveCaseSerializer
 from tone.tasks import sync_suite_case_toneagent
+
+
+class TestCaseInfoService(CommonService):
+    @staticmethod
+    def check_parm(data):
+        if not data.get('test_suite'):
+            raise ValueError(ErrorCode.TEST_SUITE_NAME_NEED)
+        if not data.get('job_id'):
+            raise ValueError(ErrorCode.JOB_NEED)
+        if not TestJob.objects.filter(id=data.get('job_id')).first():
+            raise ValueError(ErrorCode.JOB_ID_NOT_EXISTS)
+        test_suite = TestSuite.objects.filter(name=data.get('test_suite')).first()
+        if not test_suite:
+            raise ValueError(ErrorCode.SUITE_NAME_NOT_EXISTS)
+        if not TestJobSuite.objects.filter(job_id=data.get('job_id'), test_suite_id=test_suite.id).first():
+            raise ValueError(ErrorCode.JOB_SUITE_NAME_NOT_EXISTS)
+        if data.get('test_conf'):
+            test_conf = TestCase.objects.filter(test_suite_id=test_suite.id, name=data.get('test_conf')).first()
+            if test_conf:
+                if not TestJobCase.objects.filter(job_id=data.get('job_id'), test_suite_id=test_suite.id,
+                                                  test_case_id=test_conf.id).first():
+                    raise ValueError(ErrorCode.JOB_CONF_NAME_NOT_EXISTS)
+            else:
+                raise ValueError(ErrorCode.CONF_NAME_NOT_EXISTS)
+
+    @staticmethod
+    def filter(queryset, data):
+        q = Q()
+        test_suite = TestSuite.objects.filter(name=data.get('test_suite')).first()
+        if test_suite:
+            q &= Q(test_suite_id=test_suite.id)
+        if data.get('job_id'):
+            q &= Q(test_job_id=data.get('job_id'))
+        return queryset.filter(q)
+
+    @staticmethod
+    def get_test_conf(test_case_list, test_case_id):
+        for case_id, case_name in test_case_list:
+            if test_case_id == case_id:
+                return case_name
+        else:
+            raise ValueError(ErrorCode.CONF_NAME_NOT_EXISTS)
 
 
 class TestCaseService(CommonService):
