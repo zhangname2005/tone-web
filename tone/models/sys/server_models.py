@@ -165,7 +165,7 @@ class TestClusterServer(BaseModel):
 
 class TestServerSnapshot(BaseModel):
     name = models.CharField(max_length=255, help_text='机器名称')
-    ip = models.CharField(max_length=64, help_text='IP')
+    ip = models.CharField(max_length=64, help_text='IP', null=True, blank=True)
     sn = models.CharField(max_length=64, help_text='SN', null=True, blank=True)
     tsn = models.CharField(max_length=64, help_text='TSN', null=True, blank=True)
     hostname = models.CharField(max_length=64, help_text='Host Name', null=True, blank=True)
