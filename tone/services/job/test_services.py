@@ -119,7 +119,7 @@ class JobTestService(CommonService):
             else:
                 return res, 0
         if data.get('name'):
-            query_sql.append('AND name LIKE "%{}%"'.format(data.get('name')))
+            query_sql.append('AND name LIKE "%{}%"'.format(data.get('name').replace('_', '\_').replace('%', '\%')))
         if data.get('job_id'):
             job_id = data.get('job_id')
             if isinstance(job_id, int):
@@ -497,12 +497,10 @@ class JobTestService(CommonService):
             raise JobTestException(ErrorCode.TEST_JOB_NONEXISTENT)
 
     def download(self, test_job_id):
-        if JobDownloadRecord.objects.filter(job_id=test_job_id).exists():
-            JobDownloadRecord.objects.filter(job_id=test_job_id).update(state='running')
-        else:
+        if not JobDownloadRecord.objects.filter(job_id=test_job_id).exists():
             JobDownloadRecord.objects.create(**dict({'job_id': test_job_id, 'state': 'running'}))
-        upload_thread = Thread(target=self._post_background, args=(test_job_id,))
-        upload_thread.start()
+            upload_thread = Thread(target=self._post_background, args=(test_job_id,))
+            upload_thread.start()
 
     def _post_background(self, test_job_id):
         try:
@@ -941,9 +939,9 @@ class EditorNoteService(CommonService):
             assert test_job_conf_id, JobTestException(ErrorCode.ID_NEED)
             TestJobCase.objects.filter(id=test_job_conf_id).update(note=note, not_update_time=True)
         elif editor_obj == 'perf_analysis':
-            result_obj_id = data.get('result_obj_id')
-            assert result_obj_id, JobTestException(ErrorCode.ID_NEED)
-            PerfResult.objects.filter(id=result_obj_id).update(note=note, not_update_time=True)
+            test_job_id = data.get('test_job_id')
+            assert test_job_id, JobTestException(ErrorCode.ID_NEED)
+            PerfResult.objects.filter(test_job_id=test_job_id).update(note=note, not_update_time=True)
         elif editor_obj == 'func_conf_analysis':
             result_obj_id = data.get('result_obj_id')
             assert result_obj_id, JobTestException(ErrorCode.ID_NEED)
