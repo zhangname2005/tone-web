@@ -179,6 +179,27 @@ class TestServerService(CommonService):
                 )
         return True, f'add servers({post_data.get("ips")}) success'
 
+    def add_cluster_server(self, post_data):
+        ip = post_data.get('ip')
+        update_owner(post_data)
+        # 向tone-agent平台注册机器
+        add_agent_result = add_server_to_toneagent(ip)
+        if not add_agent_result.get("SUCCESS"):
+            return False, add_agent_result.get('RESULT') or add_agent_result.get('msg')
+        tsn = add_agent_result['RESULT']['TSN']
+        test_server = TestServer.objects.create(
+            ip=ip,
+            tsn=tsn,
+            state=post_data.get('state', 'Available'),
+            owner=post_data.get('owner'),
+            ws_id=post_data.get('ws_id'),
+            channel_type=post_data.get('channel_type', 'toneagent'),
+            description=post_data.get('description', ''),
+            sn=uuid.uuid4(),
+            in_pool=False
+        )
+        return True, test_server
+
     def create(self, post_data, operator):
         if 'ips' not in post_data:
             return False, 'ip is required'
@@ -1329,13 +1350,11 @@ class TestClusterServerService(CommonService):
             # 2020/12/28 修改内网集群中添加内网单机不存在机器, 机器未加入单机池：in_pool=0
             post_data['description'] = '从集群添加非资源机'
             test_server_service = TestServerService()
-            success, msg = test_server_service.add_server([post_data['ip']], post_data, 0, user_id)
+            success, result = test_server_service.add_cluster_server(post_data)
             if success:
-                test_server = TestServer.objects.filter(
-                    (Q(ip=post_data['ip']) | Q(sn=post_data['ip'])) & Q(ws_id=post_data['ws_id']))
-                server_id = test_server.first().id
+                server_id = result.id
             else:
-                return success, msg
+                return success, result
         # 集群下添加第一个机器时，角色为local
         if not TestClusterServer.objects.filter(cluster_id=post_data['cluster_id']).exists():
             post_data['role'] = 'local'
