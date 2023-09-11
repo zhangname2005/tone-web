@@ -5,14 +5,15 @@ Date:
 Author: Yfh
 """
 import json
-import urllib.parse as urlparse
 from datetime import datetime, timedelta
+from itertools import chain
+from tone import settings
 from tone.core.common.enums.job_enums import JobState
 from tone.core.utils.common_utils import query_all_dict
-from tone import settings
 from tone.core.common.constant import FUNC_CASE_RESULT_TYPE_MAP, PERFORMANCE
 from tone.models import TestJob, TestJobCase, TestSuite, TestCase, PerfResult, FuncResult, JobType, Project, \
-    Workspace, ResultFile, TestCluster, TestClusterServer, CloudServer, TestStep, Product, TestServer
+    Workspace, TestServer, CloudServer, TestStep, ReportObjectRelation, Product, \
+    PlanInstanceTestRelation, Report, ResultFile
 from tone.core.utils.helper import CommResp
 from tone.core.common.expection_handler.error_code import ErrorCode
 from tone.core.common.expection_handler.error_catch import api_catch_error
@@ -50,7 +51,7 @@ def job_query(request):
     req_info = json.loads(request.body)
     job_id = req_info.get('job_id', None)
     assert job_id, ValueError(ErrorCode.JOB_NEED)
-    job = TestJob.objects.get(id=job_id) if TestJob.objects.filter(id=job_id) else None
+    job = TestJob.objects.filter(id=job_id).first()
     assert job, ValueError(ErrorCode.TEST_JOB_NONEXISTENT)
     if not check_job_operator_permission(req_info.get('username', None), job):
         assert None, ValueError(ErrorCode.PERMISSION_ERROR)
@@ -64,7 +65,8 @@ def job_query(request):
         'job_state': 'pending' if job.state == 'pending_q' else job.state,
         'test_type': job.test_type,
         'server_info': package_server_list(job),
-        'machine_file': machine_file
+        'machine_file': machine_file,
+        'report': get_report_li(job_id)
     }
     statics = calc_job(job_id)
     statics['total'] = statics.pop('count')
@@ -84,12 +86,12 @@ def job_query(request):
         ip, is_instance, _, _ = get_job_case_server(job_case.id)
         suite_result = suite_result.filter(test_suite_id=job_case.test_suite_id)
         case_state, case_statics = calc_job_case(job_case, suite_result, job.test_type, is_api=True)
-        case_statics = _replace_statics_key(case_statics)
         start_time, end_time = '', ''
         if job_case.start_time:
             start_time = datetime.strftime(job_case.start_time, "%Y-%m-%d %H:%M:%S")
         if job_case.end_time:
             end_time = datetime.strftime(job_case.end_time, "%Y-%m-%d %H:%M:%S")
+        case_statics = _replace_statics_key(case_statics)
         result_item = {
             'test_suite_id': test_suite.first().id,
             'test_suite': test_suite.first().name,
@@ -159,11 +161,26 @@ def job_query(request):
     return resp.json_resp()
 
 
+def get_report_li(job_id):
+    report_id_list = ReportObjectRelation.objects.filter(object_type='job', object_id=job_id).values_list(
+        'report_id', flat=True)
+    plan_relation = PlanInstanceTestRelation.objects.filter(job_id=job_id)
+    if plan_relation.exists():
+        plan_report_id_li = ReportObjectRelation.objects.filter(object_type='plan_instance',
+                                                                object_id=plan_relation[0].plan_instance_id). \
+            values_list('report_id', flat=True)
+        if len(plan_report_id_li) > 0:
+            report_id_list = chain(report_id_list, plan_report_id_li)
+    report_queryset = Report.objects.filter(id__in=report_id_list)
+    report_li = [
+        f'{settings.APP_DOMAIN}/ws/{report.ws_id}/test_report/{report.id}/' for report in report_queryset]
+    return report_li
+
+
 def get_log_file(job_case):
-    test_step = TestStep.objects.filter(job_case_id=job_case.id, stage='run_case')
-    if test_step.exists():
-        path = urlparse.urlparse(test_step.first().log_file).path
-        return f"http://{settings.TONE_STORAGE_DOMAIN}:{settings.TONE_STORAGE_PROXY_PORT}{path}"
+    if TestStep.objects.filter(job_case_id=job_case.id, stage='run_case').exists():
+        log_file = TestStep.objects.filter(job_case_id=job_case.id, stage='run_case').last().log_file
+        return log_file
 
 
 @api_catch_error
@@ -372,25 +389,6 @@ def get_server_info(request):
                          'image': server.image,
                          'real_state': server.real_state,
                          'channel_type': server.channel_type}
-    return resp.json_resp()
-
-
-@api_catch_error
-@token_required
-def update_cluster_is_instance(request):
-    resp = CommResp()
-    update_dict = {}
-    cluster_list = TestCluster.objects.filter(cluster_type='aliyun')
-    for cluster in cluster_list:
-        cluster_server = TestClusterServer.objects.filter(cluster_id=cluster.id).first()
-        if cluster_server and cluster_server.server_id:
-            server = CloudServer.objects.filter(id=cluster_server.server_id).first()
-            if server:
-                cluster.is_instance = server.is_instance
-                update_dict[cluster.id] = server.is_instance
-                update_dict[f'{cluster.id}'] = server.is_instance
-    TestCluster.objects.bulk_update(cluster_list, fields=['is_instance'])
-    resp.data = {'update_dict': update_dict}
     return resp.json_resp()
 
 
