@@ -36,7 +36,7 @@ single-beat==0.4.2
 kafka-python
 flower==0.9.5
 croniter
-pyyaml==5.4
+pyyaml
 paramiko==2.8.1
 importlib-metadata==1.7.0
 pytz_deprecation_shim
