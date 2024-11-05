@@ -10,10 +10,14 @@ import requests
 
 from tone import settings
 from tone.core.utils.helper import CommResp
+from tone.core.common.expection_handler.error_catch import api_catch_error
+from tone.core.common.verify_token import token_required
 
 logger = logging.getLogger()
 
 
+@api_catch_error
+@token_required
 def get_path(request):
     resp = CommResp()
     path = request.GET.get('path')
