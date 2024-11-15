@@ -164,7 +164,7 @@ class TestServerService(CommonService):
             # 向tone-agent平台注册机器
             add_agent_result = add_server_to_toneagent(ip)
             if not add_agent_result.get("SUCCESS"):
-                return False, add_agent_result.get('RESULT') or add_agent_result.get('msg')
+                return False, add_agent_result.get('RESULT') or add_agent_result.get('ERROR_MSG')
             tsn = add_agent_result['RESULT']['TSN']
             test_server = TestServer.objects.create(
                 ip=ip,
