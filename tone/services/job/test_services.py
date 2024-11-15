@@ -466,9 +466,11 @@ class JobTestService(CommonService):
             q &= Q(creator=operator.id)
         if data.get('server'):
             server = data.get('server')
-            server_objs = TestServerSnapshot.objects.filter(Q(ip=server) | Q(sn=server))
-            cloud_server_objs = CloudServerSnapshot.objects.filter(Q(pub_ip=server) | Q(sn=server))
-            id_li = list(set([obj.job_id for obj in server_objs]) | set([obj.job_id for obj in cloud_server_objs]))
+            server_objs = TestServerSnapshot.objects.filter(Q(ip=server) | Q(sn=server)).\
+                values_list('job_id', flat=True)
+            cloud_server_objs = CloudServerSnapshot.objects.filter(Q(pub_ip=server) | Q(sn=server)).\
+                values_list('job_id', flat=True)
+            id_li = list(set(server_objs) | set(cloud_server_objs))
             q &= Q(id__in=id_li)
         if data.get('collection') or data.get('tab') == 'collection':
             my_collection = JobCollection.objects.filter(user_id=operator.id)
