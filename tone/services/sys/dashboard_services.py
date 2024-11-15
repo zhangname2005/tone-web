@@ -5,6 +5,7 @@ from django.db import connection, transaction
 
 from tone.core.common.redis_cache import redis_cache
 from tone.core.common.services import CommonService
+from tone.core.utils.common_utils import execute_sql
 from tone.core.utils.tone_thread import ToneThread
 from tone.models import TestJob, TestJobCase, FuncResult, PerfResult, \
     Workspace, Product, Project, TestSuite, TestCase, Baseline, FuncBaselineDetail, PerfBaselineDetail, TestMetric, \
@@ -556,8 +557,12 @@ class DashboardService(CommonService):
 
     def get_ws_chart_data(self, data):
         project_id = data.get('project_id')
+        if not (project_id and isinstance(project_id, int) or project_id.isdigit()):
+            return False, ErrorCode.PARAMS_ERROR.to_api
         ws_id = data.get('ws_id')
-        tmp_time = '1970-1-1'
+        if not Workspace.objects.filter(id=ws_id).exists():
+            return False, ErrorCode.WS_NOT_EXISTS.to_api
+
         start_time = data.get('start_time')
         end_time = data.get('end_time')
         chart_type = data.get('chart_type', 'job')
@@ -579,48 +584,98 @@ class DashboardService(CommonService):
         date_job = {datetime.strftime(date, '%Y-%m-%d'): [[], 0, 0] for date in date_list[:-1]}
         start_time = date_list[0]
         end_time = date_list[-1]
-        with connection.cursor() as cursor:
-            query_project_job = """
-            SELECT
-            DATE_FORMAT(gmt_created, "%Y-%m-%d"), id, state
-            FROM test_job
-            WHERE is_deleted=0 AND project_id={} AND ws_id="{}" and gmt_created BETWEEN "{}" AND "{}"
-            """.format(project_id, ws_id, start_time, end_time)
-            cursor.execute(query_project_job)
-            rows = cursor.fetchall()
-            for row_data in rows:
-                tmp_date = row_data[0]
-                tmp_job_id = row_data[1]
-                tmp_state = row_data[2]
-                if tmp_date in date_job:
-                    date_job[tmp_date][0].append(tmp_job_id)
-                    if tmp_state == 'success':
-                        date_job[tmp_date][1] += 1
-                    if tmp_state == 'fail':
-                        date_job[tmp_date][2] += 1
+        query_project_job = """
+                SELECT
+                gmt_created, id, state
+                FROM test_job
+                WHERE is_deleted=0 AND project_id=%s AND ws_id=%s and gmt_created BETWEEN %s AND %s
+                """
+        rows = execute_sql(query_project_job, [project_id, ws_id, start_time, end_time])
+        for row_data in rows:
+            tmp_date = datetime.strftime(row_data[0], '%Y-%m-%d')
+            tmp_job_id = row_data[1]
+            tmp_state = row_data[2]
+            if tmp_date in date_job:
+                date_job[tmp_date][0].append(tmp_job_id)
+                if tmp_state == 'success':
+                    date_job[tmp_date][1] += 1
+                if tmp_state == 'fail':
+                    date_job[tmp_date][2] += 1
+        thread_tasks = []
         for temp_date, tmp_data in date_job.items():
-            job_id_list = tmp_data[0]
-            complete_num = tmp_data[1]
-            fail_num = tmp_data[2]
-            if chart_type == 'job':
-                ws_chart_data.append({
-                    'date': temp_date,
-                    'CompleteJob': complete_num,
-                    'FailJob': fail_num,
-                })
-            else:
-                suite_fail = TestJobSuite.objects.filter(job_id__in=job_id_list, state='fail').count()
-                case_fail = TestJobCase.objects.filter(job_id__in=job_id_list, state='fail').count()
-                func_res_sub_case_fail = FuncResult.objects.filter(test_job_id__in=job_id_list, sub_case_result=2)
-                func_res_sub_case_fail_count = func_res_sub_case_fail.count()
-                fail_sub_case_suite = len(set(func_res_sub_case_fail.values_list('test_suite_id', 'test_job_id')))
-                perf_decline = PerfResult.objects.filter(test_job_id__in=job_id_list, track_result='decline').count()
-                ws_chart_data.append({
-                    'date': temp_date,
-                    'FailSuite': suite_fail + fail_sub_case_suite,
-                    'FailCase': case_fail + func_res_sub_case_fail_count + perf_decline,
-                })
+            thread_tasks.append(
+                ToneThread(self.get_fail_count, (chart_type, temp_date, tmp_data))
+            )
+            thread_tasks[-1].start()
+        for thread_task in thread_tasks:
+            thread_task.join()
+            count_data = thread_task.get_result()
+            if count_data:
+                ws_chart_data.append(count_data)
         return True, ws_chart_data
+
+    def get_fail_count(self, chart_type, temp_date, tmp_data):
+        job_id_list = tmp_data[0]
+        complete_num = tmp_data[1]
+        fail_num = tmp_data[2]
+        if chart_type == 'job':
+            count_data = {
+                'date': temp_date,
+                'CompleteJob': complete_num,
+                'FailJob': fail_num,
+            }
+        else:
+            suite_fail = TestJobSuite.objects.filter(job_id__in=job_id_list, state='fail').count()
+            case_fail = TestJobCase.objects.filter(job_id__in=job_id_list, state='fail').count()
+            perf_decline = 0
+            func_res_sub_case_fail_count = 0
+            fail_sub_case_suite = 0
+            if job_id_list:
+                job_ids = ",".join([str(id) for id in job_id_list])
+                query_project_job = """
+                    SELECT
+                      COUNT(id)
+                    FROM
+                      func_result
+                    WHERE
+                      test_job_id IN (%s)
+                      AND sub_case_result = 2
+                    UNION ALL
+                    SELECT
+                      COUNT(id)
+                    FROM
+                      (
+                        SELECT
+                          id
+                        FROM
+                          func_result
+                        WHERE
+                          test_job_id IN (%s)
+                          AND sub_case_result = 2
+                        group by
+                          test_job_id,
+                          test_suite_id
+                      ) AS T
+                    UNION ALL
+                    SELECT
+                      COUNT(id)
+                    FROM
+                      perf_result
+                    WHERE
+                      test_job_id IN (%s)
+                      AND track_result = 'decline'
+                    """
+                rows = execute_sql(query_project_job, [job_ids, job_ids, job_ids])
+                if rows and len(rows) == 3 and len(rows[0]) == 1 and len(rows[1]) == 1 and len(rows[2]) == 1:
+                    func_res_sub_case_fail_count = rows[0][0]
+                    fail_sub_case_suite = rows[1][0]
+                    perf_decline = rows[2][0]
+            count_data = {
+                'date': temp_date,
+                'FailSuite': suite_fail + fail_sub_case_suite,
+                'FailCase': case_fail + func_res_sub_case_fail_count + perf_decline,
+            }
+        return count_data
 
     @staticmethod
     def get_ws_chart_data_v2(data):
