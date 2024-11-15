@@ -689,27 +689,27 @@ def get_server_info(tag, objs):  # nq  c901
             baseline_id_list.append(obj_id)
         else:
             job_id_list.append(obj_id)
-    job_id_str = ','.join(str(e) for e in job_id_list)
+    job_id_str = tuple(job_id_list)
     if baseline_id_list:
         perf_base_detail = PerfBaselineDetail.objects.filter(baseline_id__in=baseline_id_list).values_list(
             'test_job_id', flat=True).distinct()
         if perf_base_detail.exists():
-            job_id_str = ','.join(str(e) for e in perf_base_detail)
+            job_id_str = tuple(perf_base_detail)
         func_base_detail = FuncBaselineDetail.objects.filter(baseline_id__in=baseline_id_list).values_list(
             'test_job_id', flat=True).distinct()
         if func_base_detail.exists():
-            job_id_str = ','.join(str(e) for e in func_base_detail)
+            job_id_str = tuple(func_base_detail)
     if job_id_str:
         raw_sql = 'SELECT ip,sm_name,distro,rpm_list,kernel_version,gcc,' \
                   'glibc,memory_info,disk,cpu_info,ether FROM test_server_snapshot ' \
                   'WHERE is_deleted=0  AND ' \
-                  'job_id IN (' + job_id_str + ') AND distro IS NOT NULL UNION ' \
-                  'SELECT private_ip AS ip,instance_type AS sm_name,distro,rpm_list,' \
+                  'job_id IN %s AND distro IS NOT NULL UNION ' \
+                  'SELECT pub_ip AS ip,instance_type AS sm_name,distro,rpm_list,' \
                   'kernel_version,gcc,glibc,memory_info,disk,cpu_info,ether ' \
                   'FROM cloud_server_snapshot ' \
                   'WHERE is_deleted=0 AND ' \
-                  'job_id IN (' + job_id_str + ') AND distro IS NOT null'
-        all_server_info = query_all_dict(raw_sql.replace('\'', ''), params=None)
+                  'job_id IN %s AND distro IS NOT null'
+        all_server_info = query_all_dict(raw_sql.replace('\'', ''), params=[job_id_str, job_id_str])
         for server_info in all_server_info:
             ip = server_info.get('ip')
             if not (server_info.get('distro') or server_info.get('rpm_list') or server_info.get('gcc')) or \
