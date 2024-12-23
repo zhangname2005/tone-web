@@ -235,6 +235,8 @@ class ValidPermission(MiddlewareMixin):
             status=403,
             data={'code': 401, 'msg': '未登录，请登录后再试'}
         )
+        if './' in current_path or '../' in current_path:
+            return response_401
         if 'admin/' in current_path:
             if settings.ALLOW_ACCESS_ADMIN_URLS and settings.ADMIN_URLS_TOKEN \
                     and token == settings.ADMIN_URLS_TOKEN:
