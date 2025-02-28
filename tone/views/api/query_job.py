@@ -6,7 +6,6 @@ Author: Yfh
 """
 import json
 import math
-import urllib.parse as urlparse
 from datetime import datetime
 from urllib.parse import urlparse
 from tone.core.common.enums.job_enums import JobState
@@ -266,7 +265,7 @@ def get_job_count(job_id, baseline_id, test_type):
 def get_log_file(job_case):
     test_step = TestStep.objects.filter(job_case_id=job_case.id, stage='run_case')
     if test_step.exists():
-        path = urlparse.urlparse(test_step.first().log_file).path
+        path = urlparse(test_step.first().log_file).path
         return f"http://{settings.TONE_STORAGE_DOMAIN}:{settings.TONE_STORAGE_PROXY_PORT}{path}"
 
 
