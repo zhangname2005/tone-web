@@ -67,6 +67,7 @@ def job_query(request):
     has_server_info = req_info.get('has_server_info', 0)
     resp_data = {
         'job_id': job_id,
+        'job_name': job.name,
         'job_link': splice_job_link(job),
         'job_state': 'pending' if job.state == 'pending_q' else job.state,
         'test_type': job.test_type,
