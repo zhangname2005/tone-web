@@ -4,8 +4,8 @@ Module Description:
 Date:
 Author: Yfh
 """
-import urllib.parse as urlparse
 import datetime
+from urllib.parse import urlparse
 
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
@@ -412,7 +412,7 @@ class JobTestProcessCaseSerializer(CommonSerializer):
     def get_log_file(obj):
         test_step = TestStep.objects.filter(job_case_id=obj.id, stage='run_case')
         if test_step.exists():
-            path = urlparse.urlparse(test_step.first().log_file).path
+            path = urlparse(test_step.first().log_file).path
             return f"http://{settings.TONE_STORAGE_DOMAIN}:{settings.TONE_STORAGE_PROXY_PORT}{path}"
 
     @staticmethod
