@@ -20,7 +20,8 @@ tone_install=$1
 provider=$2
 logfile=/tmp/prepare_tone.log
 tone_branch=${TONE_DEBUG_BRANCH:-master}
-tone_git_url=https://gitee.com/anolis/tone-cli
+tone_git_url_default=https://gitee.com/anolis/tone-cli
+tone_git_url=${TONE_CLI_GIT_URL:-"$tone_git_url_default"}
 
 rm -rf $logfile && date > $logfile
 
@@ -77,7 +78,7 @@ prepare()
     echo "tone make install error"
     exit 1
   fi
-  
+
   sudo ln -fs /bin/bash /bin/sh
 }
 
