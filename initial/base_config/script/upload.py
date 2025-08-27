@@ -13,7 +13,6 @@ OSS_RESULT_FOLDER=$4
 CONF_SHORT_NAME=$5
 TONE_STORAGE_BUCKET=${{6:-results}}
 
-
 TONE_STORAGE_HOST={tone_storage_host}
 TONE_STORAGE_SFTP_PORT={tone_storage_sftp_port}
 TONE_STORAGE_PROXY_PORT={tone_storage_proxy_port}
@@ -26,12 +25,24 @@ TONE_RESULT_PATH=$TONE_PATH/result/$TEST_SUITE/$CONF_SHORT_NAME
 TONE_RESULT_PATH_LEN=$((${{#TONE_RESULT_PATH}}+1))
 SFTP_PARAMS="set sftp:auto-confirm yes; set net:timeout 60; set net:reconnect-interval-base 10; set net:max-retries 2"
 
-install_utils()
+function install_utils()
 {{
- yum install -y lftp >> $ALL_LOG 2>&1
+    if command -v yum > /dev/null 2>&1; then
+        yum install -y lftp >> $ALL_LOG 2>&1
+    elif command -v apt > /dev/null 2>&1; then
+        apt update >> $ALL_LOG 2>&1
+        apt install -y lftp >> $ALL_LOG 2>&1
+    elif command -v apt-get > /dev/null 2>&1; then
+        apt-get update >> $ALL_LOG 2>&1
+        apt-get install -y lftp >> $ALL_LOG 2>&1
+    else
+        echo "Unsupported package manager." >> $ALL_LOG 2>&1
+        exit 1
+    fi
 }}
 
-function upload_file(){{
+function upload_file()
+{{
     file=$1
     new_file=$2
     folder=$3

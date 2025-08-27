@@ -17,13 +17,24 @@ TONE_STORAGE_USER={tone_storage_user}
 TONE_STORAGE_PASSWORD={tone_storage_password}
 TONE_STORAGE_BUCKET=${{7:-results}}
 
-install_utils()
+function install_utils()
 {{
- yum install -y lftp
+    if command -v yum > /dev/null 2>&1; then
+        yum install -y lftp
+    elif command -v apt > /dev/null 2>&1; then
+        apt update
+        apt install -y lftp
+    elif command -v apt-get > /dev/null 2>&1; then
+        apt-get update
+        apt-get install -y lftp
+    else
+        echo "Unsupported package manager." >&2
+        exit 1
+    fi
 }}
 
-
-function upload_file(){{
+function upload_file()
+{{
     lftp -u ${{TONE_STORAGE_USER}},${{TONE_STORAGE_PASSWORD}} -e "set sftp:auto-confirm yes" sftp://${{TONE_STORAGE_HOST}}:${{TONE_STORAGE_SFTP_PORT}} <<EOF
     cd ${{TONE_STORAGE_BUCKET}}
     mkdir -p $TONE_JOB_ID
@@ -34,8 +45,6 @@ function upload_file(){{
 EOF
 }}
 
-
 install_utils
 upload_file
-
 """
