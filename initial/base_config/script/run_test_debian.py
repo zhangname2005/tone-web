@@ -20,7 +20,10 @@ TONE_STORAGE_USER={tone_storage_user}
 TONE_STORAGE_PASSWORD={tone_storage_password}
 TONE_STORAGE_BUCKET=${{7:-results}}
 
-TONE_PATH=$1
+# Note that the default location to run tests is "/tmp/tone". The loaction will
+# be changed if variable TONE_PATH is set by user (e.g. TONE_PATH="/opt/tone"),
+# which is pretty helpful if dir "/tmp" doesn't have enough space.
+TONE_PATH=${TONE_PATH:-"$1"}
 TONE_BIN=/usr/local/bin/tone
 TEST_SUITE=$2
 TEST_CONF=$3
@@ -113,13 +116,13 @@ upload_file(){{
     fi
 
     mkdir -p $file_path
-    
+
     expect << EOF
     set timeout 30
 
     spawn sftp -P $TONE_STORAGE_SFTP_PORT $TONE_STORAGE_USER@$TONE_STORAGE_HOST
     expect "password" {{ send "$TONE_STORAGE_PASSWORD\\n" }}
-    
+
     expect "tp>" {{ send "cd $TONE_STORAGE_BUCKET\\n" }}
     expect "tp>" {{ send "cd $file_path\\n" }}
     expect "tp>" {{ send "put $file\\n" }}
@@ -138,14 +141,14 @@ upload_dir(){{
         exit 2
     fi
 
-    mkdir -p $TONE_JOB_ID/$OSS_RESULT_FOLDER 
-    
+    mkdir -p $TONE_JOB_ID/$OSS_RESULT_FOLDER
+
     expect << EOF
     set timeout 30
 
     spawn sftp -P $TONE_STORAGE_SFTP_PORT $TONE_STORAGE_USER@$TONE_STORAGE_HOST
     expect "password" {{ send "$TONE_STORAGE_PASSWORD\\n" }}
-    
+
     expect "tp>" {{ send "cd $TONE_STORAGE_BUCKET\\n" }}
     expect "tp>" {{ send "put -R $TONE_JOB_ID\\n" }}
     expect "tp>" {{ send "cd $TONE_JOB_ID/$OSS_RESULT_FOLDER\\n" }}

@@ -6,7 +6,10 @@ UPLOAD = """#!/bin/bash
 # 该脚本用来当RUN_TEST步骤失败或者中止后上传执行日志
 #--------------------------------------------
 
-TONE_PATH=$1
+# Note that the default location to run tests is "/tmp/tone". The loaction will
+# be changed if variable TONE_PATH is set by user (e.g. TONE_PATH="/opt/tone"),
+# which is pretty helpful if dir "/tmp" doesn't have enough space.
+TONE_PATH=${TONE_PATH:-"$1"}
 TEST_SUITE=$2
 TEST_CONF=$3
 OSS_RESULT_FOLDER=$4

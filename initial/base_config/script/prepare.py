@@ -16,7 +16,10 @@ if [ $# -lt 1 ];then
   exit 1
 fi
 
-tone_install=$1
+# Note that the default location to run tests is "/tmp/tone". The loaction will
+# be changed if variable TONE_PATH is set by user (e.g. TONE_PATH="/opt/tone"),
+# which is pretty helpful if dir "/tmp" doesn't have enough space.
+tone_install=${TONE_PATH:-"$1"}
 provider=$2
 logfile=/tmp/prepare_tone.log
 tone_branch=${TONE_DEBUG_BRANCH:-master}

@@ -11,7 +11,10 @@ RUN_TEST = """#!/bin/bash
 #   4.上传测试结果及日志
 #--------------------------------------------
 
-TONE_PATH=$1
+# Note that the default location to run tests is "/tmp/tone". The loaction will
+# be changed if variable TONE_PATH is set by user (e.g. TONE_PATH="/opt/tone"),
+# which is pretty helpful if dir "/tmp" doesn't have enough space.
+TONE_PATH=${TONE_PATH:-"$1"}
 TONE_BIN=/usr/local/bin/tone
 TEST_SUITE=$2
 TEST_CONF=$3
@@ -117,7 +120,7 @@ function upload_dir(){{
 
     lftp -u ${{TONE_STORAGE_USER}},${{TONE_STORAGE_PASSWORD}} -e "${{SFTP_PARAMS}}" sftp://${{TONE_STORAGE_HOST}}:${{TONE_STORAGE_SFTP_PORT}} >> $ALL_LOG 2>&1 <<EOF
     cd ${{TONE_STORAGE_BUCKET}}
-    mkdir -pf ${{TONE_JOB_ID}}/$OSS_RESULT_FOLDER 
+    mkdir -pf ${{TONE_JOB_ID}}/$OSS_RESULT_FOLDER
     mirror -R $dir ${{TONE_JOB_ID}}/$OSS_RESULT_FOLDER
     by
 EOF
@@ -128,11 +131,11 @@ EOF
 
 
 list_file(){{
-    local files=("$1"/*)      
+    local files=("$1"/*)
     for file in "${{files[@]}}"
     do
         if [ -d "$file" ] && [ "$file" != "$1/." ] && [ "$file" != "$1/.." ]; then
-            list_file "$file"  
+            list_file "$file"
         else
             echo "${{file:$TONE_RESULT_PATH_LEN}}" >> "$LOG"
             echo "${{file:$TONE_RESULT_PATH_LEN}}"
